@@ -420,6 +420,46 @@ function up(e){delete pointers[e.pointerId];pinchD=0;lastTouch=performance.now()
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',function(e){e.preventDefault();
   zoom=Math.max(.55,Math.min(2.6,zoom*(e.deltaY<0?1.08:.93)));},{passive:false});
+
+/* Christmas music: soft music-box We Wish You a Merry Christmas, WebAudio synth */
+var AC=null,master=null,musicOn=true,noteTimer=null;
+var NOTES={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,
+  B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99};
+var SONG=[['G4',1],['C5',1],['C5',.5],['D5',.5],['C5',.5],['B4',.5],
+ ['A4',1],['A4',1],['A4',1],['D5',1],['D5',.5],['E5',.5],['D5',.5],['C5',.5],
+ ['B4',1],['G4',1],['G4',1],['E5',1],['E5',.5],['F5',.5],['E5',.5],['D5',.5],
+ ['C5',1],['A4',1],['G4',.5],['G4',.5],['A4',1],['D5',1],['B4',1],['C5',2],['R',2]];
+var BEAT=.40,songI=0;
+function playNote(){
+  if(!AC||!musicOn)return;
+  var n=SONG[songI%SONG.length];songI++;
+  if(n[0]!=='R'){
+    var t0=AC.currentTime;
+    [1,2].forEach(function(harm,hi){
+      var o=AC.createOscillator(),g=AC.createGain();
+      o.type='sine';o.frequency.value=NOTES[n[0]]*harm;
+      var peak=hi?0.05:0.16;
+      g.gain.setValueAtTime(0,t0);
+      g.gain.linearRampToValueAtTime(peak,t0+.015);
+      g.gain.exponentialRampToValueAtTime(.0001,t0+Math.max(.7,n[1]*BEAT*1.4));
+      o.connect(g);g.connect(master);o.start(t0);
+      o.stop(t0+Math.max(.8,n[1]*BEAT*1.5));
+    });
+  }
+  noteTimer=setTimeout(playNote,n[1]*BEAT*1000);
+}
+function startMusic(){
+  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain();
+    master.gain.value=.5;
+    master.connect(AC.destination);
+    if(musicOn)playNote();
+  }catch(e){}
+}
+stage.addEventListener('pointerdown',startMusic,{once:false});
+
 /* AR mode: camera background + device-motion parallax */
 if(MODE==='ar'){
   var btn=document.getElementById('start');btn.style.display='block';
